@@ -1,0 +1,75 @@
+{
+  "family": "co-app-task-prod",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "256",
+  "memory": "512",
+  "executionRoleArn": "arn:aws:iam::YOUR_ACCOUNT_ID:role/ecsTaskExecutionRole",
+  "taskRoleArn": "arn:aws:iam::YOUR_ACCOUNT_ID:role/ecsTaskRole",
+  "containerDefinitions": [
+    {
+      "name": "co-app-container-prod",
+      "image": "YOUR_ACCOUNT_ID.dkr.ecr.us-east-1.amazonaws.com/co-app-service-prod:latest",
+      "portMappings": [
+        {
+          "containerPort": 3000,
+          "protocol": "tcp"
+        }
+      ],
+      "essential": true,
+      "environment": [
+        {
+          "name": "NODE_ENV",
+          "value": "production"
+        },
+        {
+          "name": "DATABASE_URL",
+          "value": "postgresql://username:password@your-rds-endpoint:5432/co_app_db"
+        },
+        {
+          "name": "NEXT_PUBLIC_COGNITO_USER_POOL_ID",
+          "value": "us-east-1_XXXXXXXXX"
+        },
+        {
+          "name": "NEXT_PUBLIC_COGNITO_USER_POOL_CLIENT_ID",
+          "value": "XXXXXXXXXXXXXXXXXXXXXXXXXX"
+        },
+        {
+          "name": "NEXT_PUBLIC_AWS_REGION",
+          "value": "us-east-1"
+        },
+        {
+          "name": "NEXT_PUBLIC_S3_BUCKET_NAME",
+          "value": "co-app-images-bucket"
+        },
+        {
+          "name": "AWS_ACCESS_KEY_ID",
+          "value": "AKIAIOSFODNN7EXAMPLE"
+        },
+        {
+          "name": "AWS_SECRET_ACCESS_KEY",
+          "value": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
+        },
+        {
+          "name": "NEXT_PUBLIC_GTM_ID",
+          "value": "GTM-XXXXXXX"
+        }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/co-app-task-prod",
+          "awslogs-region": "us-east-1",
+          "awslogs-stream-prefix": "ecs"
+        }
+      },
+      "healthCheck": {
+        "command": ["CMD-SHELL", "curl -f http://localhost:3000/api/health || exit 1"],
+        "interval": 30,
+        "timeout": 5,
+        "retries": 3,
+        "startPeriod": 60
+      }
+    }
+  ]
+}

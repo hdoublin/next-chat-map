@@ -1,0 +1,63 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model user {
+  id             Int              @id @default(autoincrement())
+  username       String
+  email          String?
+  firstname      String?
+  lastname       String?
+  status         String?
+  role           String?
+  avatar         String?
+  zip            String?
+  availability   String?
+  description    String?
+  position       Json?
+  address        String?
+  archived       String?
+  connected      String?
+  message        message[]
+  channel_member channel_member[]
+}
+
+model channel {
+  id             Int              @id @default(autoincrement())
+  name           String
+  zipcode        String           @unique
+  messages       message[]
+  channel_member channel_member[]
+}
+
+model channel_member {
+  channel_id Int
+  user_id    Int
+  user       user    @relation(fields: [user_id], references: [id])
+  channel    channel @relation(fields: [channel_id], references: [id])
+
+  @@unique([channel_id, user_id])
+}
+
+model message {
+  id           Int      @id @default(autoincrement())
+  created_date DateTime
+  user_id      Int
+  channel_id   Int
+  message      String
+  position     Json?
+  image        String?
+  user         user     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  channel      channel  @relation(fields: [channel_id], references: [id], onDelete: Cascade)
+}

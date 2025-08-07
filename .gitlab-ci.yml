@@ -1,0 +1,59 @@
+stages:
+  - build
+  - deploy
+
+variables:
+  DOCKER_DRIVER: overlay2
+  DOCKER_TLS_CERTDIR: "/certs"
+  AWS_DEFAULT_REGION: us-east-1
+  ECR_REPOSITORY: co-app-service-prod
+  ECS_CLUSTER_NAME: co-app-cluster-prod
+  ECS_SERVICE_NAME: co-app-service-prod
+
+# Build stage for production
+build-prod:
+  stage: build
+  image: docker:20.10.16
+  services:
+    - docker:20.10.16-dind
+  before_script:
+    - apk add --no-cache curl jq python3 py3-pip nodejs npm
+    - pip3 install awscli
+    - aws --version
+    - docker --version
+    - node --version
+    - npm --version
+  script:
+    # Setup Node.js and install dependencies
+    - npm ci
+    
+    # Configure AWS credentials and login to ECR
+    - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com
+    
+    # Build and push Docker image
+    - docker build 
+        --build-arg NEXT_PUBLIC_AWS_REGION=$NEXT_PUBLIC_AWS_REGION
+        --build-arg NEXT_PUBLIC_AWS_USER_POOL_ID=$NEXT_PUBLIC_AWS_USER_POOL_ID
+        --build-arg NEXT_PUBLIC_AWS_USER_POOL_WEB_CLIENT_ID=$NEXT_PUBLIC_AWS_USER_POOL_WEB_CLIENT_ID
+        --build-arg NEXT_PUBLIC_AWS_IDENTITY_POOL_ID=$NEXT_PUBLIC_AWS_IDENTITY_POOL_ID
+        -t $AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com/$ECR_REPOSITORY:latest .
+    - docker push $AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com/$ECR_REPOSITORY:latest
+  only:
+    - main
+
+# Deploy to production
+deploy-prod:
+  stage: deploy
+  image: alpine:latest
+  before_script:
+    - apk add --no-cache curl jq python3 py3-pip
+    - pip3 install awscli
+  script:
+    # Force new deployment on ECS
+    - aws ecs update-service --cluster $ECS_CLUSTER_NAME --service $ECS_SERVICE_NAME --force-new-deployment --region $AWS_DEFAULT_REGION
+  environment:
+    name: production
+  only:
+    - main
+  needs:
+    - build-prod
